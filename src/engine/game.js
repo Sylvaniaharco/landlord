@@ -260,7 +260,7 @@ export function viewFor(g, seat) {
     bid: g.bid ? { acts: g.bid.acts, caller: g.bid.caller, candidate: g.bid.candidate, high: g.bid.high, options: seat === g.turn ? bidOptions(g) : [] } : null,
     mult: totalMult(g), breakdown: multBreakdown(g), bombs: g.mult.bombs + g.mult.rockets,
     last: g.trick?.last || null, mustLead: seat === g.turn && mustLead(g),
-    plays: g.plays.slice(-120),
+    plays: g.plays.slice(-240), // maks 53×4+1 = 213 entri/tangan: jangan terpotong agar penghitung kartu & Saran akurat
     result: done ? g.result : null,
     reveal: done ? g.hands : null,
     log: g.log.slice(-12), // tiap kejadian punya id naik terus: klien memutar efek untuk id yang belum pernah dilihat

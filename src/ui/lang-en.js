@@ -114,6 +114,7 @@ export const EN = {
   'Server online tidak tersedia': 'Online server not available', 'Data pemain tidak lengkap': 'Incomplete player data', 'Login Google dulu': 'Sign in with Google first',
   'Server tidak menjawab': 'The server did not respond', 'Gagal masuk meja Ranked': 'Could not join a Ranked table', 'Silakan login dulu': 'Please sign in first',
   'Origin tidak diizinkan': 'Origin not allowed', 'Tidak ditemukan': 'Not found', 'Butuh WebSocket': 'WebSocket required', 'Server error': 'Server error', 'Gagal mencari meja': 'Could not find a table',
+  'Tangan Ranked sebelumnya masih berjalan, tunggu selesai dulu': 'Your previous Ranked hand is still in progress — please wait for it to finish',
   // pasang aplikasi
   'Di iPhone: ketuk tombol Bagikan lalu pilih "Tambah ke Layar Utama".': 'On iPhone: tap Share, then "Add to Home Screen".',
   'Kalau ikon Doudizhu Kung2 sudah ada di layar utama, berarti sudah terpasang: buka lewat ikon itu. Kalau belum, ketuk menu ⋮ Chrome lalu pilih "Install app" atau "Tambahkan ke layar utama".':

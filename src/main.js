@@ -359,34 +359,47 @@ async function ensureName() {
   save(NAME_KEY, name);
   return name;
 }
+let joining = false;
 async function createOnline() {
+  if (joining || T) return;
   if (!load(RULES_KEY)) return showRules(createOnline);
-  const name = await ensureName();
-  if (!name) return;
+  joining = true;
   try {
+    const name = await ensureName();
+    if (!name) return;
     const { code } = await api('/rooms', { method: 'POST', body: { id: clientId(), name, avatar: myAvatar(), level: settings.level } });
     connectOnline(code, name);
   } catch (e) {
     toast(tx(e.message || 'Gagal membuat meja'));
+  } finally {
+    joining = false;
   }
 }
 async function joinOnline(raw) {
+  if (joining || T) return;
   const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!ROOM_CODE.test(code)) return toast(tx('Kode meja terdiri dari 5 huruf/angka'));
-  let info;
-  try { info = await api(`/rooms/${code}?id=${clientId()}`); } catch (e) { return toast(tx(e.message || 'Server tidak menjawab')); }
-  if (info.status === 'none') return toast(tx('Meja tidak ditemukan'));
-  if (info.ranked) return toast(tx('Itu meja Ranked'));
-  if (!info.mine && info.status !== 'lobby') return toast(tx('Permainan di meja itu sudah mulai'));
-  if (!info.mine && !info.free) return toast(tx('Meja penuh'));
-  if (!load(RULES_KEY)) return showRules(() => joinOnline(code));
-  const name = await ensureName();
-  if (name) connectOnline(code, name);
+  joining = true;
+  try {
+    let info;
+    try { info = await api(`/rooms/${code}?id=${clientId()}`); } catch (e) { return toast(tx(e.message || 'Server tidak menjawab')); }
+    if (info.status === 'none') return toast(tx('Meja tidak ditemukan'));
+    if (info.ranked) return toast(tx('Itu meja Ranked'));
+    if (!info.mine && info.status !== 'lobby') return toast(tx('Permainan di meja itu sudah mulai'));
+    if (!info.mine && !info.free) return toast(tx('Meja penuh'));
+    if (!load(RULES_KEY)) { joining = false; return showRules(() => joinOnline(code)); }
+    const name = await ensureName();
+    if (name) connectOnline(code, name);
+  } finally {
+    joining = false;
+  }
 }
 async function joinRanked(stake) {
+  if (joining || T) return;
   if (account.state !== 'in') return toast(tx('Masuk dengan Google dulu untuk main Ranked'), 3000);
   if (account.coins != null && account.coins < minEntry(stake)) return toast(tx('Meja {s} butuh minimal {n} koin', { s: stake, n: fmt(minEntry(stake)) }), 3000);
   if (!load(RULES_KEY)) return showRules(() => joinRanked(stake));
+  joining = true;
   try {
     toast(tx('Mencari meja…'), 4000);
     const ticket = await fetchTicket();
@@ -395,6 +408,8 @@ async function joinRanked(stake) {
   } catch (e) {
     toast(tx(e.message || 'Gagal masuk meja Ranked'), 3500);
     refreshAccount();
+  } finally {
+    joining = false;
   }
 }
 $('#tables').addEventListener('click', (e) => {

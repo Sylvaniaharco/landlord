@@ -163,7 +163,7 @@ test('Ranked: reserve → mulai sendiri → tangan selesai → koin & rating dar
 
   const r = await ro.reserve({ key: 'k1k1k1k1k1k1', userId: 'u1', name: 'Ani', avatar: 3, rating: 1000, coins: 50000 });
   assert.deepEqual({ ok: r.ok, key: r.key, joinable: r.joinable }, { ok: true, key: 'k1k1k1k1k1k1', joinable: true });
-  assert.deepEqual(await ro.seated('u1'), { key: 'k1k1k1k1k1k1', left: false });
+  assert.deepEqual(await ro.seated('u1'), { key: 'k1k1k1k1k1k1', left: false, settled: false });
   assert.equal(await ro.seated('u9'), null);
 
   const ws = await connect(ro, { id: 'k1k1k1k1k1k1', name: 'Ani', avatar: 3 });
@@ -350,6 +350,49 @@ test('DdzLobby: menaruh pemain di meja yang sama, bikin meja baru kalau penuh, r
   const f = await join('u6');
   assert.notEqual(f.code, a.code);
   assert.ok(f.ok);
+});
+
+test('DdzLobby: assign bersamaan diserialisasi (tidak memecah pemain ke dua meja atau mendobelkan satu akun)', async () => {
+  const rooms = new Map();
+  const ctx = new FakeCtx();
+  const lobby = new DdzLobby(ctx, {});
+  await ctx.pending;
+  lobby.ctx = ctx;
+  const delay = () => new Promise((r) => setImmediate(r));
+  const stub = (code) => {
+    if (!rooms.has(code)) rooms.set(code, { code, stake: 0, seats: [], left: new Set(), settled: false });
+    const r = rooms.get(code);
+    return {
+      initRanked: async (c, stake) => { await delay(); return r.stake ? { ok: false } : ((r.stake = stake), { ok: true }); },
+      seated: async (userId) => { await delay(); return r.seats.includes(userId) ? { key: 'k-' + userId, left: r.left.has(userId), settled: r.settled } : null; },
+      reserve: async (u) => {
+        await delay();
+        if (!r.seats.includes(u.userId)) r.seats.push(u.userId);
+        return { ok: true, key: u.key, joinable: r.seats.length < 3 };
+      },
+    };
+  };
+  lobby.room = (code) => stub(code);
+
+  const join = (userId) => lobby.assign(50, { userId, name: userId, avatar: 0, rating: 1000, coins: 5000 });
+  // dua pemain berbeda + double-tap dari pemain pertama masuk bersamaan
+  const [a1, b, a2] = await Promise.all([join('u1'), join('u2'), join('u1')]);
+  assert.ok(a1.ok && b.ok && a2.ok);
+  assert.equal(b.code, a1.code, 'dua pemain bersamaan masuk ke meja yang sama');
+  assert.equal(a2.code, a1.code, 'double-tap tidak membuka meja kedua');
+  assert.equal(a2.resumed, true);
+  assert.equal(rooms.size, 1, 'hanya satu meja yang dibuat');
+
+  // pemain yang keluar (left) saat tangan belum selesai & settled tidak boleh langsung masuk meja baru
+  rooms.get(a1.code).left.add('u1');
+  const blocked = await join('u1');
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /masih berjalan/);
+
+  // setelah tangan selesai & settled, pemain boleh masuk meja baru (atau meja lama jika masih longgar)
+  rooms.get(a1.code).settled = true;
+  const after = await join('u1');
+  assert.equal(after.ok, true);
 });
 
 test.after(() => { Date.now = realNow; });

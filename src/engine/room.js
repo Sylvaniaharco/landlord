@@ -292,7 +292,7 @@ export function joinable(room) {
 
 export function seatedUser(room, userId) {
   const s = room.seats.find((x) => human(x) && x.userId === userId) || room.pending.find((p) => p.userId === userId);
-  return s ? { key: s.id, left: !!s.left } : null;
+  return s ? { key: s.id, left: !!s.left, settled: room.status === 'result' && !!room.last?.settled } : null;
 }
 
 /** user = { key, userId, name, avatar, rating, coins } (sudah diverifikasi). Satu akun satu kursi. -> { ok, key } | { ok:false, error } */
