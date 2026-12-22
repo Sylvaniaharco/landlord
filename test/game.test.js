@@ -218,3 +218,10 @@ test('bagi ulang ada batasnya: setelah maxRedeals semua pass = pemain pertama ja
   assert.equal(g.mult.bid, 1);
   assert.equal(g.hands[0].length, 20);
 });
+
+test('viewFor: riwayat langkah > 120 entri tidak terpotong', () => {
+  const g = newHand(7, 0);
+  g.plays = Array.from({ length: 160 }, (_, i) => ({ seat: i % 3, pass: true }));
+  const v = viewFor(g, 0);
+  assert.equal(v.plays.length, 160);
+});
